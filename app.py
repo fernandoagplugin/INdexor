@@ -1,7 +1,15 @@
 import datetime
+from zoneinfo import ZoneInfo
 import streamlit as st
 import plotly.graph_objects as go
 import yfinance as yf
+
+TZ_SP = ZoneInfo("America/Sao_Paulo")
+
+
+def now_sp_str() -> str:
+    return datetime.datetime.now(TZ_SP).strftime("%H:%M:%S")
+
 
 st.set_page_config(
     page_title="INdexor",
@@ -23,7 +31,10 @@ if "show_all_catalog" not in st.session_state:
     st.session_state.show_all_catalog = False
 
 if "last_refresh" not in st.session_state:
-    st.session_state.last_refresh = datetime.datetime.now().strftime("%H:%M:%S")
+    st.session_state.last_refresh = now_sp_str()
+
+if "sync_token" not in st.session_state:
+    st.session_state.sync_token = 0
 
 st.markdown(
     """
@@ -199,8 +210,22 @@ def filter_catalog(items: list[dict], query: str, show_all: bool) -> list[dict]:
     return [x for x in items if x.get("featured")]
 
 
-@st.cache_data(ttl=45, show_spinner="Atualizando cotações...")
-def fetch_live_indicators() -> list[dict]:
+def _extract_latest_from_fast_info(ticker_symbol: str) -> tuple[float | None, float | None]:
+    try:
+        tk = yf.Ticker(ticker_symbol)
+        fi = tk.fast_info
+        last_p = getattr(fi, "last_price", None)
+        prev_c = getattr(fi, "previous_close", None)
+        last_val = float(last_p) if last_p is not None and float(last_p) > 0 else None
+        prev_val = float(prev_c) if prev_c is not None and float(prev_c) > 0 else None
+        return last_val, prev_val
+    except Exception:
+        return None, None
+
+
+@st.cache_data(ttl=30, show_spinner="Atualizando cotações...")
+def fetch_live_indicators(sync_token: int = 0) -> list[dict]:
+    _ = sync_token
     results = []
     for cfg in FULL_CATALOG:
         price_val = None
@@ -210,21 +235,25 @@ def fetch_live_indicators() -> list[dict]:
         pct_change = 0.0
         day_series = []
 
+        fast_price, prev_close = _extract_latest_from_fast_info(cfg["ticker"])
+
         try:
             hist = yf.download(
                 cfg["ticker"],
-                period="1d",
+                period="2d",
                 interval="15m",
+                auto_adjust=True,
                 progress=False,
-                timeout=5,
+                timeout=6,
             )
             if hist is None or hist.empty:
                 hist = yf.download(
                     cfg["ticker"],
                     period="5d",
                     interval="1d",
+                    auto_adjust=True,
                     progress=False,
-                    timeout=5,
+                    timeout=6,
                 )
 
             if hist is not None and not hist.empty:
@@ -234,11 +263,12 @@ def fetch_live_indicators() -> list[dict]:
                 closes = [float(x) for x in close_col.dropna().tolist()]
 
                 if closes:
-                    price_val = closes[-1]
-                    day_series = closes
-                    first_val = closes[0]
-                    if first_val and first_val != 0:
-                        pct_change = ((price_val - first_val) / first_val) * 100.0
+                    day_series = closes[-40:] if len(closes) > 40 else closes
+                    price_val = fast_price if fast_price is not None else closes[-1]
+
+                    ref_val = prev_close if prev_close is not None else closes[0]
+                    if ref_val and ref_val != 0:
+                        pct_change = ((price_val - ref_val) / ref_val) * 100.0
 
                 for col_name, target in [("Open", "open"), ("High", "high"), ("Low", "low")]:
                     if col_name in hist.columns:
@@ -248,7 +278,7 @@ def fetch_live_indicators() -> list[dict]:
                         clean = s.dropna()
                         if not clean.empty:
                             val = float(
-                                clean.iloc[0]
+                                clean.iloc[-1]
                                 if target == "open"
                                 else (clean.max() if target == "high" else clean.min())
                             )
@@ -259,7 +289,7 @@ def fetch_live_indicators() -> list[dict]:
                             else:
                                 low_val = val
         except Exception:
-            price_val = None
+            price_val = fast_price
 
         if price_val is None:
             results.append(
@@ -303,6 +333,7 @@ def fetch_historical_series(ticker: str, period: str = "5y") -> tuple[list[str],
             ticker,
             period=period,
             interval=interval,
+            auto_adjust=True,
             progress=False,
             timeout=6,
         )
@@ -415,7 +446,7 @@ elif st.session_state.selected_code:
         st.session_state.selected_code = None
         st.rerun()
 
-    indicators = fetch_live_indicators()
+    indicators = fetch_live_indicators(st.session_state.sync_token)
     item = next((x for x in indicators if x["code"] == st.session_state.selected_code), None)
 
     if item:
@@ -472,11 +503,12 @@ else:
         st.caption(f"Atualizado às {st.session_state.last_refresh}")
     with col_refresh:
         if st.button("↻ Sync", key="force_sync", use_container_width=True):
+            st.session_state.sync_token += 1
             fetch_live_indicators.clear()
-            st.session_state.last_refresh = datetime.datetime.now().strftime("%H:%M:%S")
+            st.session_state.last_refresh = now_sp_str()
             st.rerun()
 
-    all_indicators = fetch_live_indicators()
+    all_indicators = fetch_live_indicators(st.session_state.sync_token)
     visible_indicators = filter_catalog(
         all_indicators,
         query=busca,
