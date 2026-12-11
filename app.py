@@ -108,3 +108,53 @@ st.markdown(
     .mosaic-header span {
         color: #0f172a;
     }
+
+    .tile-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 10px;
+        margin-bottom: 6px;
+    }
+
+    .tile-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .tile-price {
+        font-size: 15px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 2px 0;
+    }
+
+    .pos { color: #059669; font-size: 12px; font-weight: 700; }
+    .neg { color: #dc2626; font-size: 12px; font-weight: 700; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+INDICATOR_CONFIG = [
+    {"name": "Ibovespa", "code": "IBOV", "ticker": "^BVSP", "fmt": "pts"},
+    {"name": "Dólar Comercial", "code": "USD/BRL", "ticker": "BRL=X", "fmt": "brl"},
+    {"name": "Euro", "code": "EUR/BRL", "ticker": "EURBRL=X", "fmt": "brl"},
+    {"name": "S&P 500", "code": "SPX", "ticker": "^GSPC", "fmt": "pts"},
+    {"name": "Nasdaq 100", "code": "NDX", "ticker": "^NDX", "fmt": "pts"},
+    {"name": "Ouro", "code": "XAU/USD", "ticker": "GC=F", "fmt": "usd"},
+    {"name": "Minério de Ferro", "code": "FEF / CFR 62%", "ticker": "TIO=F", "fmt": "usd"},
+    {"name": "Brent Futuro", "code": "BZ / BRN", "ticker": "BZ=F", "fmt": "usd"},
+    {"name": "DI Futuro", "code": "DI1", "ticker": "^IRX", "fmt": "pct"},
+    {"name": "Bitcoin", "code": "BTC/USD", "ticker": "BTC-USD", "fmt": "usd_int"},
+]
+
+PLOTLY_STATIC_CONFIG = {
+    "displayModeBar": False,
+    "scrollZoom": False,
+    "doubleClick": False,
+}
+
+
+def format_value(val: float, fmt: str)
