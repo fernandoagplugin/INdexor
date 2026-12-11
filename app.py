@@ -21,58 +21,36 @@ if "detail_range" not in st.session_state:
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', sans-serif;
-        background-color: #f4f6f9;
     }
 
     .block-container {
         max-width: 430px !important;
         padding-top: 1.2rem !important;
         padding-bottom: 2.5rem !important;
-        padding-left: 0.9rem !important;
-        padding-right: 0.9rem !important;
-        margin: 0 auto !important;
     }
 
-    @media (min-width: 640px) {
-        .block-container {
-            margin-top: 1.2rem !important;
-            margin-bottom: 1.2rem !important;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 32px;
-            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.10);
-            padding: 1.4rem 1rem 2rem 1rem !important;
-        }
-    }
-
-    #MainMenu, footer, header {visibility: hidden;}
-
-    /* --- ABERTURA: NOME IMEDIATO + GRÁFICO CINZA CRESCENTE RÁPIDO --- */
     .splash-box {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 24px;
-        padding: 32px 20px 26px 20px;
+        border-radius: 20px;
+        padding: 28px 18px;
         text-align: center;
-        margin-top: 14px;
         margin-bottom: 14px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
     }
 
     .splash-title {
-        font-size: 48px;
+        font-size: 46px;
         font-weight: 800;
-        letter-spacing: -0.03em;
         color: #64748b;
-        margin: 0 0 18px 0;
+        margin: 0 0 16px 0;
         line-height: 1.05;
     }
 
-    .splash-title .in-bold {
+    .splash-title span {
         color: #0f172a;
     }
 
@@ -80,201 +58,74 @@ st.markdown(
         display: flex;
         align-items: flex-end;
         justify-content: center;
-        gap: 7px;
-        height: 88px;
-        margin-bottom: 16px;
+        gap: 6px;
+        height: 76px;
+        margin-bottom: 10px;
     }
 
     .gray-bar {
-        width: 14px;
-        border-radius: 6px 6px 2px 2px;
-        background: linear-gradient(180deg, #475569 0%, #cbd5e1 100%);
-        transform-origin: bottom;
-        animation:
-            fastClimb 0.65s cubic-bezier(0.22, 1, 0.36, 1) both,
-            liveDrift 1.4s ease-in-out 0.65s infinite alternate;
+        width: 12px;
+        border-radius: 5px 5px 2px 2px;
+        background: #94a3b8;
+        animation: climb 0.6s ease-out both, drift 1.3s ease-in-out 0.6s infinite alternate;
     }
 
-    .gray-bar:nth-child(1) { height: 22%; animation-delay: 0.00s, 0.65s; }
-    .gray-bar:nth-child(2) { height: 32%; animation-delay: 0.04s, 0.75s; }
-    .gray-bar:nth-child(3) { height: 42%; animation-delay: 0.08s, 0.85s; }
-    .gray-bar:nth-child(4) { height: 54%; animation-delay: 0.12s, 0.95s; }
-    .gray-bar:nth-child(5) { height: 65%; animation-delay: 0.16s, 1.05s; }
-    .gray-bar:nth-child(6) { height: 76%; animation-delay: 0.20s, 1.15s; }
-    .gray-bar:nth-child(7) { height: 88%; animation-delay: 0.24s, 1.25s; }
-    .gray-bar:nth-child(8) { height: 100%; animation-delay: 0.28s, 1.35s; }
+    .gray-bar:nth-child(1) { height: 25%; }
+    .gray-bar:nth-child(2) { height: 38%; }
+    .gray-bar:nth-child(3) { height: 50%; }
+    .gray-bar:nth-child(4) { height: 64%; }
+    .gray-bar:nth-child(5) { height: 78%; }
+    .gray-bar:nth-child(6) { height: 95%; }
 
-    @keyframes fastClimb {
-        0% {
-            transform: scaleY(0.08);
-            opacity: 0.35;
-        }
-        100% {
-            transform: scaleY(1);
-            opacity: 1;
-        }
+    @keyframes climb {
+        from { transform: scaleY(0.1); opacity: 0.4; }
+        to { transform: scaleY(1); opacity: 1; }
     }
 
-    @keyframes liveDrift {
-        0% {
-            transform: scaleY(0.92);
-        }
-        100% {
-            transform: scaleY(1.06);
-        }
-    }
-
-    .splash-sub {
-        font-size: 13px;
-        color: #64748b;
-        margin-top: 4px;
-    }
-
-    /* --- MOSAICO E DETALHES --- */
-    .app-topbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 12px;
-        padding: 2px 4px;
-    }
-
-    .app-brand {
-        font-size: 21px;
-        font-weight: 800;
-        color: #0f172a;
-        letter-spacing: -0.02em;
-    }
-
-    .app-pill {
-        font-size: 11px;
-        font-weight: 600;
-        color: #475569;
-        background: #e2e8f0;
-        padding: 4px 10px;
-        border-radius: 999px;
+    @keyframes drift {
+        from { transform: scaleY(0.92); }
+        to { transform: scaleY(1.06); }
     }
 
     .tile-card {
         background: #ffffff;
-        border: 1px solid #e6e8ec;
-        border-bottom: none;
-        border-radius: 16px 16px 0 0;
-        padding: 12px 12px 4px 12px;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 10px;
+        margin-bottom: 6px;
     }
 
-    .tile-chart-wrap {
-        background: #ffffff;
-        border-left: 1px solid #e6e8ec;
-        border-right: 1px solid #e6e8ec;
-        padding: 0 6px;
-    }
-
-    .tile-title {
+    .tile-name {
         font-size: 13px;
         font-weight: 700;
         color: #0f172a;
-        line-height: 1.25;
-        margin-bottom: 4px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .tile-price {
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 800;
         color: #0f172a;
-        line-height: 1.2;
-        margin-bottom: 2px;
+        margin: 2px 0;
     }
 
-    .delta-pos {
-        color: #059669;
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    .delta-neg {
-        color: #dc2626;
-        font-size: 12px;
-        font-weight: 700;
-    }
-
-    div[data-testid="stButton"] > button {
-        width: 100%;
-        border-radius: 12px;
-        border: 1px solid #cbd5e1;
-        background-color: #ffffff;
-        color: #0f172a;
-        font-size: 12px;
-        font-weight: 700;
-        padding: 0.45rem 0.6rem;
-        margin-bottom: 10px;
-    }
-
-    .card-btn div[data-testid="stButton"] > button {
-        border-radius: 0 0 14px 14px;
-        border: 1px solid #e6e8ec;
-        border-top: 1px solid #f1f5f9;
-        background-color: #f8fafc;
-        color: #334155;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 0.25rem 0.5rem;
-    }
-
-    .detail-box {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 18px;
-        padding: 16px;
-        margin-bottom: 12px;
-    }
-
-    .metric-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-top: 12px;
-    }
-
-    .metric-mini {
-        background: #f8fafc;
-        border-radius: 10px;
-        padding: 8px;
-        text-align: center;
-    }
-
-    .metric-mini span {
-        display: block;
-        font-size: 10px;
-        color: #64748b;
-        font-weight: 600;
-    }
-
-    .metric-mini strong {
-        font-size: 12px;
-        color: #0f172a;
-        font-weight: 700;
-    }
+    .pos { color: #059669; font-size: 12px; font-weight: 700; }
+    .neg { color: #dc2626; font-size: 12px; font-weight: 700; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 INDICATOR_CONFIG = [
-    {"name": "Ibovespa", "code": "IBOV", "ticker": "^BVSP", "category": "Brasil", "fmt": "pts"},
-    {"name": "Dólar Comercial", "code": "USD/BRL", "ticker": "BRL=X", "category": "Câmbio", "fmt": "brl"},
-    {"name": "Euro", "code": "EUR/BRL", "ticker": "EURBRL=X", "category": "Câmbio", "fmt": "brl"},
-    {"name": "S&P 500", "code": "SPX", "ticker": "^GSPC", "category": "EUA", "fmt": "pts"},
-    {"name": "Nasdaq 100", "code": "NDX", "ticker": "^NDX", "category": "EUA", "fmt": "pts"},
-    {"name": "Ouro", "code": "XAU/USD", "ticker": "GC=F", "category": "Commodities", "fmt": "usd"},
-    {"name": "Minério de Ferro", "code": "FEF / CFR 62%", "ticker": "TIO=F", "category": "Commodities", "fmt": "usd"},
-    {"name": "Brent Futuro", "code": "BZ / BRN", "ticker": "BZ=F", "category": "Commodities", "fmt": "usd"},
-    {"name": "DI Futuro", "code": "DI1", "ticker": "^IRX", "category": "Juros", "fmt": "pct"},
-    {"name": "Bitcoin", "code": "BTC/USD", "ticker": "BTC-USD", "category": "Cripto", "fmt": "usd_int"},
+    {"name": "Ibovespa", "code": "IBOV", "ticker": "^BVSP", "fmt": "pts"},
+    {"name": "Dólar Comercial", "code": "USD/BRL", "ticker": "BRL=X", "fmt": "brl"},
+    {"name": "Euro", "code": "EUR/BRL", "ticker": "EURBRL=X", "fmt": "brl"},
+    {"name": "S&P 500", "code": "SPX", "ticker": "^GSPC", "fmt": "pts"},
+    {"name": "Nasdaq 100", "code": "NDX", "ticker": "^NDX", "fmt": "pts"},
+    {"name": "Ouro", "code": "XAU/USD", "ticker": "GC=F", "fmt": "usd"},
+    {"name": "Minério de Ferro", "code": "FEF / CFR 62%", "ticker": "TIO=F", "fmt": "usd"},
+    {"name": "Brent Futuro", "code": "BZ / BRN", "ticker": "BZ=F", "fmt": "usd"},
+    {"name": "DI Futuro", "code": "DI1", "ticker": "^IRX", "fmt": "pct"},
+    {"name": "Bitcoin", "code": "BTC/USD", "ticker": "BTC-USD", "fmt": "usd_int"},
 ]
 
 
@@ -290,12 +141,10 @@ def format_value(val: float, fmt: str) -> str:
     return f"{val:,.0f} pts".replace(",", ".")
 
 
-@st.cache_data(ttl=120, show_spinner=False)
+@st.cache_data(ttl=120, show_spinner="Atualizando cotações...")
 def fetch_live_indicators() -> list[dict]:
     results = []
     for cfg in INDICATOR_CONFIG:
-        ticker = cfg["ticker"]
-        fmt = cfg["fmt"]
         price_val = None
         open_val = None
         high_val = None
@@ -304,44 +153,49 @@ def fetch_live_indicators() -> list[dict]:
         day_series = []
 
         try:
-            tk = yf.Ticker(ticker)
-            hist = tk.history(period="1d", interval="15m", timeout=6)
-
+            hist = yf.download(
+                cfg["ticker"],
+                period="1d",
+                interval="15m",
+                progress=False,
+                timeout=5,
+            )
             if hist is None or hist.empty:
-                hist = tk.history(period="5d", interval="1d", timeout=6)
+                hist = yf.download(
+                    cfg["ticker"],
+                    period="5d",
+                    interval="1d",
+                    progress=False,
+                    timeout=5,
+                )
 
             if hist is not None and not hist.empty:
-                closes = hist["Close"].dropna().tolist()
+                close_col = hist["Close"]
+                if hasattr(close_col, "iloc") and getattr(close_col, "ndim", 1) > 1:
+                    close_col = close_col.iloc[:, 0]
+                closes = [float(x) for x in close_col.dropna().tolist()]
+
                 if closes:
-                    price_val = float(closes[-1])
-                    day_series = [float(x) for x in closes]
+                    price_val = closes[-1]
+                    day_series = closes
+                    first_val = closes[0]
+                    if first_val and first_val != 0:
+                        pct_change = ((price_val - first_val) / first_val) * 100.0
 
-                open_val = (
-                    float(hist["Open"].dropna().iloc[0])
-                    if "Open" in hist and not hist["Open"].dropna().empty
-                    else price_val
-                )
-                high_val = (
-                    float(hist["High"].dropna().max())
-                    if "High" in hist and not hist["High"].dropna().empty
-                    else price_val
-                )
-                low_val = (
-                    float(hist["Low"].dropna().min())
-                    if "Low" in hist and not hist["Low"].dropna().empty
-                    else price_val
-                )
-
-                try:
-                    info = tk.fast_info
-                    prev_close = getattr(info, "previous_close", None)
-                except Exception:
-                    prev_close = None
-
-                if prev_close and prev_close > 0:
-                    pct_change = ((price_val - float(prev_close)) / float(prev_close)) * 100.0
-                elif open_val and open_val > 0:
-                    pct_change = ((price_val - open_val) / open_val) * 100.0
+                for col_name, target in [("Open", "open"), ("High", "high"), ("Low", "low")]:
+                    if col_name in hist.columns:
+                        s = hist[col_name]
+                        if getattr(s, "ndim", 1) > 1:
+                            s = s.iloc[:, 0]
+                        clean = s.dropna()
+                        if not clean.empty:
+                            val = float(clean.iloc[0] if target == "open" else (clean.max() if target == "high" else clean.min()))
+                            if target == "open":
+                                open_val = val
+                            elif target == "high":
+                                high_val = val
+                            else:
+                                low_val = val
         except Exception:
             price_val = None
 
@@ -349,7 +203,7 @@ def fetch_live_indicators() -> list[dict]:
             results.append(
                 {
                     **cfg,
-                    "price": "Sem dado",
+                    "price": "—",
                     "change": "0,00%",
                     "positive": True,
                     "open": "—",
@@ -361,17 +215,15 @@ def fetch_live_indicators() -> list[dict]:
             continue
 
         sinal = "+" if pct_change >= 0 else ""
-        change_str = f"{sinal}{pct_change:.2f}%".replace(".", ",")
-
         results.append(
             {
                 **cfg,
-                "price": format_value(price_val, fmt),
-                "change": change_str,
+                "price": format_value(price_val, cfg["fmt"]),
+                "change": f"{sinal}{pct_change:.2f}%".replace(".", ","),
                 "positive": pct_change >= 0,
-                "open": format_value(open_val, fmt) if open_val is not None else "—",
-                "high": format_value(high_val, fmt) if high_val is not None else "—",
-                "low": format_value(low_val, fmt) if low_val is not None else "—",
+                "open": format_value(open_val, cfg["fmt"]) if open_val is not None else "—",
+                "high": format_value(high_val, cfg["fmt"]) if high_val is not None else "—",
+                "low": format_value(low_val, cfg["fmt"]) if low_val is not None else "—",
                 "day_series": day_series,
             }
         )
@@ -379,24 +231,24 @@ def fetch_live_indicators() -> list[dict]:
 
 
 @st.cache_data(ttl=900, show_spinner=False)
-def fetch_historical_series(ticker: str, period: str = "5y") -> tuple[list, list[float]]:
-    interval_map = {
-        "5d": "1h",
-        "1mo": "1d",
-        "1y": "1d",
-        "5y": "1wk",
-        "max": "1wk",
-    }
+def fetch_historical_series(ticker: str, period: str = "5y") -> tuple[list[str], list[float]]:
+    interval_map = {"5d": "1h", "1mo": "1d", "1y": "1d", "5y": "1wk", "max": "1wk"}
     interval = interval_map.get(period, "1wk")
     date_fmt = "%d/%m %H:%M" if period == "5d" else "%d/%m/%Y"
 
     try:
-        tk = yf.Ticker(ticker)
-        hist = tk.history(period=period, interval=interval, timeout=8)
-        if hist is None or hist.empty:
-            hist = tk.history(period="5y", interval="1mo", timeout=8)
-        if hist is not None and not hist.empty:
-            s = hist["Close"].dropna()
+        hist = yf.download(
+            ticker,
+            period=period,
+            interval=interval,
+            progress=False,
+            timeout=6,
+        )
+        if hist is not None and not hist.empty and "Close" in hist.columns:
+            close_col = hist["Close"]
+            if getattr(close_col, "ndim", 1) > 1:
+                close_col = close_col.iloc[:, 0]
+            s = close_col.dropna()
             dates = [idx.strftime(date_fmt) for idx in s.index]
             vals = [float(v) for v in s.tolist()]
             return dates, vals
@@ -405,19 +257,19 @@ def fetch_historical_series(ticker: str, period: str = "5y") -> tuple[list, list
     return [], []
 
 
-def build_day_sparkline(series: list[float], positive: bool, height: int = 54) -> go.Figure:
-    cor_linha = "#059669" if positive else "#dc2626"
+def build_day_chart(series: list[float], positive: bool, height: int = 48) -> go.Figure:
+    cor = "#059669" if positive else "#dc2626"
     fig = go.Figure(
         go.Scatter(
             y=series if series else [0, 1],
             mode="lines",
-            line=dict(color=cor_linha, width=2.2),
-            hovertemplate="%{y}<extra></extra>",
+            line=dict(color=cor, width=2),
+            hoverinfo="skip",
         )
     )
     fig.update_layout(
         height=height,
-        margin=dict(l=2, r=2, t=2, b=2),
+        margin=dict(l=0, r=0, t=2, b=2),
         xaxis=dict(visible=False, fixedrange=True),
         yaxis=dict(visible=False, fixedrange=True),
         paper_bgcolor="rgba(0,0,0,0)",
@@ -426,13 +278,124 @@ def build_day_sparkline(series: list[float], positive: bool, height: int = 54) -
     return fig
 
 
-def build_google_style_chart(dates: list, vals: list[float], height: int = 230) -> go.Figure:
-    if not vals:
-        return build_day_sparkline([], True, height=height)
+def build_google_chart(dates: list[str], vals: list[float], height: int = 230) -> go.Figure:
+    fig = go.Figure()
+    if vals:
+        start_val = vals[0]
+        is_up = vals[-1] >= start_val
+        cor_linha = "#1a73e8" if is_up else "#d93025"
+        cor_area = "rgba(26, 115, 232, 0.12)" if is_up else "rgba(217, 48, 37, 0.12)"
 
-    start_val = vals[0]
-    end_val = vals[-1]
-    is_up = end_val >= start_val
+        fig.add_hline(y=start_val, line_dash="dot", line_color="#9aa0a6", line_width=1.2)
+        fig.add_trace(
+            go.Scatter(
+                x=dates if dates else list(range(len(vals))),
+                y=vals,
+                mode="lines",
+                line=dict(color=cor_linha, width=2.2),
+                fill="tozeroy",
+                fillcolor=cor_area,
+                hovertemplate="%{x}<br><b>%{y:,.2f}</b><extra></extra>",
+            )
+        )
 
-    cor_linha = "#1a73e8" if is_up else "#d93025"
-    cor_fill = "rgba(26, 115, 232, 0.12)" if is_up else "rgba(217, 48, 37, 0.12)"
+    fig.update_layout(
+        height=height,
+        margin=dict(l=4, r=4, t=10, b=14),
+        xaxis=dict(showgrid=False, tickfont=dict(size=10, color="#5f6368"), nticks=4),
+        yaxis=dict(side="right", showgrid=True, gridcolor="#eef0f2", tickfont=dict(size=10, color="#5f6368")),
+        paper_bgcolor="#ffffff",
+        plot_bgcolor="#ffffff",
+        hovermode="x unified",
+    )
+    return fig
+
+
+if st.session_state.show_splash:
+    st.markdown(
+        """
+        <div class="splash-box">
+            <h1 class="splash-title"><span>IN</span>dexor</h1>
+            <div class="gray-bars">
+                <div class="gray-bar"></div>
+                <div class="gray-bar"></div>
+                <div class="gray-bar"></div>
+                <div class="gray-bar"></div>
+                <div class="gray-bar"></div>
+                <div class="gray-bar"></div>
+            </div>
+            <div style="font-size:13px; color:#64748b;">Índices, câmbio e commodities</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button("Entrar no mosaico", use_container_width=True):
+        st.session_state.show_splash = False
+        st.rerun()
+
+elif st.session_state.selected_code:
+    if st.button("← Voltar ao mosaico", use_container_width=True):
+        st.session_state.selected_code = None
+        st.rerun()
+
+    indicators = fetch_live_indicators()
+    item = next((x for x in indicators if x["code"] == st.session_state.selected_code), None)
+
+    if item:
+        classe_var = "pos" if item["positive"] else "neg"
+        st.markdown(
+            f"""
+            <div class="tile-card">
+                <div class="tile-name">{item["name"]} ({item["code"]})</div>
+                <div class="tile-price">{item["price"]} <span class="{classe_var}">{item["change"]}</span></div>
+                <div style="font-size:12px; color:#64748b;">
+                    Abertura: <b>{item["open"]}</b> • Máx: <b>{item["high"]}</b> • Mín: <b>{item["low"]}</b>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        periodo_map = {"1S": "5d", "1M": "1mo", "1A": "1y", "5A": "5y", "MÁX": "max"}
+        escolha = st.segmented_control(
+            "Período",
+            options=["1S", "1M", "1A", "5A", "MÁX"],
+            default=st.session_state.detail_range,
+        )
+        if escolha:
+            st.session_state.detail_range = escolha
+
+        dates, vals = fetch_historical_series(
+            item["ticker"],
+            period=periodo_map.get(st.session_state.detail_range, "5y"),
+        )
+        st.plotly_chart(build_google_chart(dates, vals), use_container_width=True, config={"displayModeBar": False})
+
+else:
+    st.markdown("### <span>IN</span>dexor", unsafe_allow_html=True)
+    indicators = fetch_live_indicators()
+
+    cols = st.columns(2, gap="small")
+    for idx, item in enumerate(indicators):
+        with cols[idx % 2]:
+            classe_var = "pos" if item["positive"] else "neg"
+            seta = "▲" if item["positive"] else "▼"
+            st.markdown(
+                f"""
+                <div class="tile-card">
+                    <div class="tile-name">{item["name"]}</div>
+                    <div class="tile-price">{item["price"]}</div>
+                    <div class="{classe_var}">{seta} {item["change"]}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            st.plotly_chart(
+                build_day_chart(item["day_series"], item["positive"]),
+                use_container_width=True,
+                config={"displayModeBar": False},
+            )
+            if st.button("Detalhes", key=f"det_{item['code']}", use_container_width=True):
+                st.session_state.selected_code = item["code"]
+                st.session_state.detail_range = "5A"
+                st.rerun()
