@@ -29,15 +29,24 @@ st.markdown(
 
     .block-container {
         max-width: 430px !important;
-        padding-top: 1.2rem !important;
+        padding-top: 2.8rem !important;
         padding-bottom: 2.5rem !important;
+        padding-left: 0.9rem !important;
+        padding-right: 0.9rem !important;
+    }
+
+    .splash-wrapper {
+        min-height: 72vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
     }
 
     .splash-box {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 20px;
-        padding: 28px 18px;
+        padding: 32px 18px;
         text-align: center;
         margin-bottom: 14px;
     }
@@ -46,8 +55,8 @@ st.markdown(
         font-size: 46px;
         font-weight: 800;
         color: #64748b;
-        margin: 0 0 16px 0;
-        line-height: 1.05;
+        margin: 0 0 18px 0;
+        line-height: 1.1;
     }
 
     .splash-title span {
@@ -59,8 +68,8 @@ st.markdown(
         align-items: flex-end;
         justify-content: center;
         gap: 6px;
-        height: 76px;
-        margin-bottom: 10px;
+        height: 78px;
+        margin-bottom: 12px;
     }
 
     .gray-bar {
@@ -85,6 +94,19 @@ st.markdown(
     @keyframes drift {
         from { transform: scaleY(0.92); }
         to { transform: scaleY(1.06); }
+    }
+
+    .mosaic-header {
+        font-size: 28px;
+        font-weight: 800;
+        color: #64748b;
+        line-height: 1.2;
+        margin: 0 0 12px 0;
+        padding-top: 4px;
+    }
+
+    .mosaic-header span {
+        color: #0f172a;
     }
 
     .tile-card {
@@ -127,6 +149,12 @@ INDICATOR_CONFIG = [
     {"name": "DI Futuro", "code": "DI1", "ticker": "^IRX", "fmt": "pct"},
     {"name": "Bitcoin", "code": "BTC/USD", "ticker": "BTC-USD", "fmt": "usd_int"},
 ]
+
+PLOTLY_STATIC_CONFIG = {
+    "displayModeBar": False,
+    "scrollZoom": False,
+    "doubleClick": False,
+}
 
 
 def format_value(val: float, fmt: str) -> str:
@@ -189,7 +217,11 @@ def fetch_live_indicators() -> list[dict]:
                             s = s.iloc[:, 0]
                         clean = s.dropna()
                         if not clean.empty:
-                            val = float(clean.iloc[0] if target == "open" else (clean.max() if target == "high" else clean.min()))
+                            val = float(
+                                clean.iloc[0]
+                                if target == "open"
+                                else (clean.max() if target == "high" else clean.min())
+                            )
                             if target == "open":
                                 open_val = val
                             elif target == "high":
@@ -270,6 +302,7 @@ def build_day_chart(series: list[float], positive: bool, height: int = 48) -> go
     fig.update_layout(
         height=height,
         margin=dict(l=0, r=0, t=2, b=2),
+        dragmode=False,
         xaxis=dict(visible=False, fixedrange=True),
         yaxis=dict(visible=False, fixedrange=True),
         paper_bgcolor="rgba(0,0,0,0)",
@@ -302,8 +335,20 @@ def build_google_chart(dates: list[str], vals: list[float], height: int = 230) -
     fig.update_layout(
         height=height,
         margin=dict(l=4, r=4, t=10, b=14),
-        xaxis=dict(showgrid=False, tickfont=dict(size=10, color="#5f6368"), nticks=4),
-        yaxis=dict(side="right", showgrid=True, gridcolor="#eef0f2", tickfont=dict(size=10, color="#5f6368")),
+        dragmode=False,
+        xaxis=dict(
+            showgrid=False,
+            fixedrange=True,
+            tickfont=dict(size=10, color="#5f6368"),
+            nticks=4,
+        ),
+        yaxis=dict(
+            side="right",
+            showgrid=True,
+            gridcolor="#eef0f2",
+            fixedrange=True,
+            tickfont=dict(size=10, color="#5f6368"),
+        ),
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
         hovermode="x unified",
@@ -314,17 +359,19 @@ def build_google_chart(dates: list[str], vals: list[float], height: int = 230) -
 if st.session_state.show_splash:
     st.markdown(
         """
-        <div class="splash-box">
-            <h1 class="splash-title"><span>IN</span>dexor</h1>
-            <div class="gray-bars">
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
+        <div class="splash-wrapper">
+            <div class="splash-box">
+                <h1 class="splash-title"><span>IN</span>dexor</h1>
+                <div class="gray-bars">
+                    <div class="gray-bar"></div>
+                    <div class="gray-bar"></div>
+                    <div class="gray-bar"></div>
+                    <div class="gray-bar"></div>
+                    <div class="gray-bar"></div>
+                    <div class="gray-bar"></div>
+                </div>
+                <div style="font-size:13px; color:#64748b;">Índices, câmbio e commodities</div>
             </div>
-            <div style="font-size:13px; color:#64748b;">Índices, câmbio e commodities</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -369,10 +416,14 @@ elif st.session_state.selected_code:
             item["ticker"],
             period=periodo_map.get(st.session_state.detail_range, "5y"),
         )
-        st.plotly_chart(build_google_chart(dates, vals), use_container_width=True, config={"displayModeBar": False})
+        st.plotly_chart(
+            build_google_chart(dates, vals),
+            use_container_width=True,
+            config=PLOTLY_STATIC_CONFIG,
+        )
 
 else:
-    st.markdown("### <span>IN</span>dexor", unsafe_allow_html=True)
+    st.markdown('<div class="mosaic-header"><span>IN</span>dexor</div>', unsafe_allow_html=True)
     indicators = fetch_live_indicators()
 
     cols = st.columns(2, gap="small")
@@ -393,7 +444,7 @@ else:
             st.plotly_chart(
                 build_day_chart(item["day_series"], item["positive"]),
                 use_container_width=True,
-                config={"displayModeBar": False},
+                config=PLOTLY_STATIC_CONFIG,
             )
             if st.button("Detalhes", key=f"det_{item['code']}", use_container_width=True):
                 st.session_state.selected_code = item["code"]
