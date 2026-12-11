@@ -1,3 +1,4 @@
+import datetime
 import streamlit as st
 import plotly.graph_objects as go
 import yfinance as yf
@@ -17,6 +18,12 @@ if "selected_code" not in st.session_state:
 
 if "range_selector" not in st.session_state:
     st.session_state.range_selector = "5A"
+
+if "show_all_catalog" not in st.session_state:
+    st.session_state.show_all_catalog = False
+
+if "last_refresh" not in st.session_state:
+    st.session_state.last_refresh = datetime.datetime.now().strftime("%H:%M:%S")
 
 st.markdown(
     """
@@ -101,7 +108,7 @@ st.markdown(
         font-weight: 800;
         color: #64748b;
         line-height: 1.2;
-        margin: 0 0 12px 0;
+        margin: 0 0 10px 0;
         padding-top: 4px;
     }
 
@@ -137,17 +144,26 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-INDICATOR_CONFIG = [
-    {"name": "Ibovespa", "code": "IBOV", "ticker": "^BVSP", "fmt": "pts"},
-    {"name": "Dólar Comercial", "code": "USD/BRL", "ticker": "BRL=X", "fmt": "brl"},
-    {"name": "Euro", "code": "EUR/BRL", "ticker": "EURBRL=X", "fmt": "brl"},
-    {"name": "S&P 500", "code": "SPX", "ticker": "^GSPC", "fmt": "pts"},
-    {"name": "Nasdaq 100", "code": "NDX", "ticker": "^NDX", "fmt": "pts"},
-    {"name": "Ouro", "code": "XAU/USD", "ticker": "GC=F", "fmt": "usd"},
-    {"name": "Minério de Ferro", "code": "FEF / CFR 62%", "ticker": "TIO=F", "fmt": "usd"},
-    {"name": "Brent Futuro", "code": "BZ / BRN", "ticker": "BZ=F", "fmt": "usd"},
-    {"name": "DI Futuro", "code": "DI1", "ticker": "^IRX", "fmt": "pct"},
-    {"name": "Bitcoin", "code": "BTC/USD", "ticker": "BTC-USD", "fmt": "usd_int"},
+FULL_CATALOG = [
+    {"name": "Ibovespa", "code": "IBOV", "ticker": "^BVSP", "fmt": "pts", "featured": True},
+    {"name": "Dólar Comercial", "code": "USD/BRL", "ticker": "BRL=X", "fmt": "brl", "featured": True},
+    {"name": "Euro", "code": "EUR/BRL", "ticker": "EURBRL=X", "fmt": "brl", "featured": True},
+    {"name": "S&P 500", "code": "SPX", "ticker": "^GSPC", "fmt": "pts", "featured": True},
+    {"name": "Nasdaq 100", "code": "NDX", "ticker": "^NDX", "fmt": "pts", "featured": True},
+    {"name": "Ouro", "code": "XAU/USD", "ticker": "GC=F", "fmt": "usd", "featured": True},
+    {"name": "Minério de Ferro", "code": "FEF / CFR 62%", "ticker": "TIO=F", "fmt": "usd", "featured": True},
+    {"name": "Brent Futuro", "code": "BZ / BRN", "ticker": "BZ=F", "fmt": "usd", "featured": True},
+    {"name": "DI Futuro", "code": "DI1", "ticker": "^IRX", "fmt": "pct", "featured": True},
+    {"name": "Bitcoin", "code": "BTC/USD", "ticker": "BTC-USD", "fmt": "usd_int", "featured": True},
+    # Catálogo expandido (exibido na busca ou ao ativar "Todos")
+    {"name": "IFIX", "code": "IFIX", "ticker": "^IFIX", "fmt": "pts", "featured": False},
+    {"name": "Small Cap", "code": "SMLL", "ticker": "^SMLL", "fmt": "pts", "featured": False},
+    {"name": "Petróleo WTI", "code": "WTI", "ticker": "CL=F", "fmt": "usd", "featured": False},
+    {"name": "Prata", "code": "XAG/USD", "ticker": "SI=F", "fmt": "usd", "featured": False},
+    {"name": "Ethereum", "code": "ETH/USD", "ticker": "ETH-USD", "fmt": "usd_int", "featured": False},
+    {"name": "Índice Dólar (DXY)", "code": "DXY", "ticker": "DX-Y.NYB", "fmt": "pts", "featured": False},
+    {"name": "VIX (Volatilidade)", "code": "VIX", "ticker": "^VIX", "fmt": "pts", "featured": False},
+    {"name": "Libra Esterlina", "code": "GBP/BRL", "ticker": "GBPBRL=X", "fmt": "brl", "featured": False},
 ]
 
 PLOTLY_STATIC_CONFIG = {
@@ -169,10 +185,25 @@ def format_value(val: float, fmt: str) -> str:
     return f"{val:,.0f} pts".replace(",", ".")
 
 
-@st.cache_data(ttl=120, show_spinner="Atualizando cotações...")
+def filter_catalog(items: list[dict], query: str, show_all: bool) -> list[dict]:
+    q = (query or "").strip().lower()
+    if q:
+        return [
+            x
+            for x in items
+            if q in x["name"].lower()
+            or q in x["code"].lower()
+            or q in x["ticker"].lower()
+        ]
+    if show_all:
+        return items
+    return [x for x in items if x.get("featured")]
+
+
+@st.cache_data(ttl=45, show_spinner="Atualizando cotações...")
 def fetch_live_indicators() -> list[dict]:
     results = []
-    for cfg in INDICATOR_CONFIG:
+    for cfg in FULL_CATALOG:
         price_val = None
         open_val = None
         high_val = None
@@ -255,197 +286,4 @@ def fetch_live_indicators() -> list[dict]:
                 "positive": pct_change >= 0,
                 "open": format_value(open_val, cfg["fmt"]) if open_val is not None else "—",
                 "high": format_value(high_val, cfg["fmt"]) if high_val is not None else "—",
-                "low": format_value(low_val, cfg["fmt"]) if low_val is not None else "—",
-                "day_series": day_series,
-            }
-        )
-    return results
-
-
-@st.cache_data(ttl=900, show_spinner=False)
-def fetch_historical_series(ticker: str, period: str = "5y") -> tuple[list[str], list[float]]:
-    interval_map = {"5d": "1h", "1mo": "1d", "1y": "1d", "5y": "1wk", "max": "1wk"}
-    interval = interval_map.get(period, "1wk")
-    date_fmt = "%d/%m %H:%M" if period == "5d" else "%d/%m/%Y"
-
-    try:
-        hist = yf.download(
-            ticker,
-            period=period,
-            interval=interval,
-            progress=False,
-            timeout=6,
-        )
-        if hist is not None and not hist.empty and "Close" in hist.columns:
-            close_col = hist["Close"]
-            if getattr(close_col, "ndim", 1) > 1:
-                close_col = close_col.iloc[:, 0]
-            s = close_col.dropna()
-            dates = [idx.strftime(date_fmt) for idx in s.index]
-            vals = [float(v) for v in s.tolist()]
-            return dates, vals
-    except Exception:
-        pass
-    return [], []
-
-
-def build_day_chart(series: list[float], positive: bool, height: int = 48) -> go.Figure:
-    cor = "#059669" if positive else "#dc2626"
-    fig = go.Figure(
-        go.Scatter(
-            y=series if series else [0, 1],
-            mode="lines",
-            line=dict(color=cor, width=2),
-            hoverinfo="skip",
-        )
-    )
-    fig.update_layout(
-        height=height,
-        margin=dict(l=0, r=0, t=2, b=2),
-        dragmode=False,
-        xaxis=dict(visible=False, fixedrange=True),
-        yaxis=dict(visible=False, fixedrange=True),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-    )
-    return fig
-
-
-def build_google_chart(dates: list[str], vals: list[float], height: int = 230) -> go.Figure:
-    fig = go.Figure()
-    if vals:
-        start_val = vals[0]
-        is_up = vals[-1] >= start_val
-        cor_linha = "#1a73e8" if is_up else "#d93025"
-        cor_area = "rgba(26, 115, 232, 0.12)" if is_up else "rgba(217, 48, 37, 0.12)"
-
-        fig.add_hline(y=start_val, line_dash="dot", line_color="#9aa0a6", line_width=1.2)
-        fig.add_trace(
-            go.Scatter(
-                x=dates if dates else list(range(len(vals))),
-                y=vals,
-                mode="lines",
-                line=dict(color=cor_linha, width=2.2),
-                fill="tozeroy",
-                fillcolor=cor_area,
-                hovertemplate="%{x}<br><b>%{y:,.2f}</b><extra></extra>",
-            )
-        )
-
-    fig.update_layout(
-        height=height,
-        margin=dict(l=4, r=4, t=10, b=14),
-        dragmode=False,
-        xaxis=dict(
-            showgrid=False,
-            fixedrange=True,
-            tickfont=dict(size=10, color="#5f6368"),
-            nticks=4,
-        ),
-        yaxis=dict(
-            side="right",
-            showgrid=True,
-            gridcolor="#eef0f2",
-            fixedrange=True,
-            tickfont=dict(size=10, color="#5f6368"),
-        ),
-        paper_bgcolor="#ffffff",
-        plot_bgcolor="#ffffff",
-        hovermode="x unified",
-    )
-    return fig
-
-
-if st.session_state.show_splash:
-    st.markdown(
-        """
-        <div class="splash-wrapper">
-            <div class="splash-box">
-                <h1 class="splash-title"><span>IN</span>dexor</h1>
-                <div class="gray-bars">
-                    <div class="gray-bar"></div>
-                    <div class="gray-bar"></div>
-                    <div class="gray-bar"></div>
-                    <div class="gray-bar"></div>
-                    <div class="gray-bar"></div>
-                    <div class="gray-bar"></div>
-                </div>
-                <div style="font-size:13px; color:#64748b;">Índices, câmbio e commodities</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if st.button("Entrar no mosaico", use_container_width=True):
-        st.session_state.show_splash = False
-        st.rerun()
-
-elif st.session_state.selected_code:
-    if st.button("← Voltar ao mosaico", use_container_width=True):
-        st.session_state.selected_code = None
-        st.rerun()
-
-    indicators = fetch_live_indicators()
-    item = next((x for x in indicators if x["code"] == st.session_state.selected_code), None)
-
-    if item:
-        classe_var = "pos" if item["positive"] else "neg"
-        st.markdown(
-            f"""
-            <div class="tile-card">
-                <div class="tile-name">{item["name"]} ({item["code"]})</div>
-                <div class="tile-price">{item["price"]} <span class="{classe_var}">{item["change"]}</span></div>
-                <div style="font-size:12px; color:#64748b;">
-                    Abertura: <b>{item["open"]}</b> • Máx: <b>{item["high"]}</b> • Mín: <b>{item["low"]}</b>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        periodo_map = {"1S": "5d", "1M": "1mo", "1A": "1y", "5A": "5y", "MÁX": "max"}
-        escolha = st.segmented_control(
-            "Período",
-            options=["1S", "1M", "1A", "5A", "MÁX"],
-            key="range_selector",
-        )
-        periodo_ativo = escolha or st.session_state.range_selector
-
-        dates, vals = fetch_historical_series(
-            item["ticker"],
-            period=periodo_map.get(periodo_ativo, "5y"),
-        )
-        st.plotly_chart(
-            build_google_chart(dates, vals),
-            use_container_width=True,
-            config=PLOTLY_STATIC_CONFIG,
-        )
-
-else:
-    st.markdown('<div class="mosaic-header"><span>IN</span>dexor</div>', unsafe_allow_html=True)
-    indicators = fetch_live_indicators()
-
-    cols = st.columns(2, gap="small")
-    for idx, item in enumerate(indicators):
-        with cols[idx % 2]:
-            classe_var = "pos" if item["positive"] else "neg"
-            seta = "▲" if item["positive"] else "▼"
-            st.markdown(
-                f"""
-                <div class="tile-card">
-                    <div class="tile-name">{item["name"]}</div>
-                    <div class="tile-price">{item["price"]}</div>
-                    <div class="{classe_var}">{seta} {item["change"]}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            st.plotly_chart(
-                build_day_chart(item["day_series"], item["positive"]),
-                use_container_width=True,
-                config=PLOTLY_STATIC_CONFIG,
-            )
-            if st.button("Detalhes", key=f"det_{item['code']}", use_container_width=True):
-                st.session_state.selected_code = item["code"]
-                st.session_state.range_selector = "5A"
-                st.rerun()
+                "low":
