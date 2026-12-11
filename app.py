@@ -51,44 +51,131 @@ st.markdown(
 
     #MainMenu, footer, header {visibility: hidden;}
 
-    .splash-box {
-        background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
-        color: #ffffff;
-        border-radius: 24px;
-        padding: 44px 24px;
+    /* --- TELA DE ABERTURA COM GRÁFICO CINZA ANIMADO --- */
+    .splash-stage {
+        background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+        border: 1px solid #e2e8f0;
+        border-radius: 26px;
+        padding: 36px 22px 30px 22px;
         text-align: center;
-        margin-top: 24px;
-        margin-bottom: 20px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
-    }
-
-    .splash-badge {
-        display: inline-block;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: #34d399;
-        background: rgba(52, 211, 153, 0.12);
-        padding: 5px 12px;
-        border-radius: 999px;
+        margin-top: 16px;
         margin-bottom: 16px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
     }
 
-    .splash-title {
-        font-size: 32px;
+    .splash-chart-svg {
+        width: 100%;
+        max-width: 340px;
+        height: 112px;
+        margin: 0 auto 18px auto;
+        display: block;
+    }
+
+    .splash-grid-line {
+        stroke: #e2e8f0;
+        stroke-width: 1;
+        stroke-dasharray: 3 4;
+    }
+
+    .splash-area-path {
+        fill: url(#grayAreaGrad);
+        opacity: 0;
+        animation: fadeAreaIn 1.1s ease-out 0.55s forwards;
+    }
+
+    .splash-line-path {
+        fill: none;
+        stroke: #475569;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 520;
+        stroke-dashoffset: 520;
+        animation: drawChartLine 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+    }
+
+    .splash-dot {
+        fill: #1e293b;
+        opacity: 0;
+        transform-origin: center;
+        animation: popDot 0.45s ease-out 1.35s forwards, pulseDot 2.2s ease-in-out 1.8s infinite;
+    }
+
+    @keyframes drawChartLine {
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    @keyframes fadeAreaIn {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes popDot {
+        0% {
+            opacity: 0;
+            transform: scale(0.3);
+        }
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    @keyframes pulseDot {
+        0%, 100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.45;
+        }
+    }
+
+    .splash-brand-wrap {
+        opacity: 0;
+        transform: translateY(14px);
+        animation: brandReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+    }
+
+    @keyframes brandReveal {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .splash-wordmark {
+        font-size: 46px;
         font-weight: 800;
-        letter-spacing: -0.02em;
-        margin: 0 0 8px 0;
-    }
-
-    .splash-sub {
-        font-size: 14px;
-        color: #cbd5e1;
-        line-height: 1.5;
+        letter-spacing: -0.035em;
+        line-height: 1.05;
+        color: #64748b;
         margin: 0;
     }
 
+    .splash-wordmark .in-highlight {
+        color: #0f172a;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+
+    .splash-tagline {
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #64748b;
+        letter-spacing: 0.01em;
+    }
+
+    /* --- TOPBAR E MOSAICO --- */
     .app-topbar {
         display: flex;
         justify-content: space-between;
@@ -168,7 +255,7 @@ st.markdown(
         color: #0f172a;
         font-size: 12px;
         font-weight: 700;
-        padding: 0.35rem 0.6rem;
+        padding: 0.45rem 0.6rem;
         margin-bottom: 10px;
     }
 
@@ -177,7 +264,6 @@ st.markdown(
         border-color: #94a3b8;
     }
 
-    /* Botão "Detalhes" colado na base de cada card do mosaico */
     .card-btn div[data-testid="stButton"] > button {
         border-radius: 0 0 14px 14px;
         border: 1px solid #e6e8ec;
@@ -390,7 +476,6 @@ def build_google_style_chart(dates: list, vals: list[float], height: int = 230) 
 
     fig = go.Figure()
 
-    # Linha tracejada de referência no valor inicial do período (estilo Google Finance)
     fig.add_hline(
         y=start_val,
         line_dash="dot",
@@ -433,139 +518,4 @@ def build_google_style_chart(dates: list, vals: list[float], height: int = 230) 
     return fig
 
 
-# --- TELA 1: ABERTURA ---
-if st.session_state.show_splash:
-    st.markdown(
-        """
-        <div class="splash-box">
-            <div class="splash-badge">Mercado em Mosaico</div>
-            <h1 class="splash-title">INdexor</h1>
-            <p class="splash-sub">
-                Os principais índices, câmbio e commodities em uma leitura rápida e limpa no celular.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if st.button("Abrir mosaico", key="enter_app"):
-        st.session_state.show_splash = False
-        st.rerun()
-
-# --- TELA 2A: DETALHE DO ÍNDICE (GRÁFICO ESTILO GOOGLE 5 ANOS + BOTÃO VOLTAR) ---
-elif st.session_state.selected_code:
-    indicators = fetch_live_indicators()
-    item_detalhe = next(
-        (x for x in indicators if x["code"] == st.session_state.selected_code),
-        None,
-    )
-
-    if st.button("← Voltar ao mosaico", key="back_to_mosaic"):
-        st.session_state.selected_code = None
-        st.rerun()
-
-    if item_detalhe:
-        classe_delta = "delta-pos" if item_detalhe["positive"] else "delta-neg"
-        st.markdown(
-            f"""
-            <div class="detail-box">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <strong style="font-size:17px; color:#0f172a;">{item_detalhe["name"]}</strong>
-                    <span style="font-size:11px; color:#64748b; font-weight:600;">{item_detalhe["code"]} • {item_detalhe["category"]}</span>
-                </div>
-                <div style="font-size:26px; font-weight:800; color:#0f172a; margin-top:6px;">
-                    {item_detalhe["price"]}
-                    <span class="{classe_delta}" style="margin-left:8px;">{item_detalhe["change"]} hoje</span>
-                </div>
-                <div class="metric-grid">
-                    <div class="metric-mini"><span>Abertura</span><strong>{item_detalhe["open"]}</strong></div>
-                    <div class="metric-mini"><span>Máxima</span><strong>{item_detalhe["high"]}</strong></div>
-                    <div class="metric-mini"><span>Mínima</span><strong>{item_detalhe["low"]}</strong></div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        periodo_map = {"1A": "1y", "5A": "5y", "MÁX": "max"}
-        periodo_label = st.segmented_control(
-            "Período histórico",
-            options=["1A", "5A", "MÁX"],
-            default=st.session_state.detail_range,
-            key="range_selector",
-        )
-        if periodo_label:
-            st.session_state.detail_range = periodo_label
-
-        yf_period = periodo_map.get(st.session_state.detail_range, "5y")
-        dates, vals = fetch_historical_series(item_detalhe["ticker"], period=yf_period)
-
-        if vals:
-            variacao_periodo = ((vals[-1] - vals[0]) / vals[0]) * 100.0 if vals[0] != 0 else 0.0
-            sinal_p = "+" if variacao_periodo >= 0 else ""
-            cor_p = "#1a73e8" if variacao_periodo >= 0 else "#d93025"
-            st.markdown(
-                f"""
-                <div style="font-size:12px; color:#5f6368; margin:4px 0 6px 2px;">
-                    Variação em {st.session_state.detail_range}:
-                    <strong style="color:{cor_p};">{sinal_p}{variacao_periodo:.2f}%</strong>
-                </div>
-                """.replace(".", ","),
-                unsafe_allow_html=True,
-            )
-
-        st.plotly_chart(
-            build_google_style_chart(dates, vals, height=235),
-            use_container_width=True,
-            config={"displayModeBar": False},
-        )
-
-        if st.button("← Voltar ao mosaico", key="back_to_mosaic_bottom"):
-            st.session_state.selected_code = None
-            st.rerun()
-
-# --- TELA 2B: PRINCIPAL (MOSAICO DE 10 ÍNDICES COM GRÁFICO DO DIA) ---
-else:
-    indicators = fetch_live_indicators()
-
-    st.markdown(
-        """
-        <div class="app-topbar">
-            <span class="app-brand">INdexor</span>
-            <span class="app-pill">10 principais • Dia</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    cols = st.columns(2, gap="small")
-    for idx, item in enumerate(indicators):
-        with cols[idx % 2]:
-            classe_delta = "delta-pos" if item["positive"] else "delta-neg"
-            seta = "▲" if item["positive"] else "▼"
-
-            st.markdown(
-                f"""
-                <div class="tile-card">
-                    <div class="tile-title">{item["name"]}</div>
-                    <div class="tile-price">{item["price"]}</div>
-                    <div class="{classe_delta}">{seta} {item["change"]}</div>
-                </div>
-                <div class="tile-chart-wrap">
-                """,
-                unsafe_allow_html=True,
-            )
-
-            st.plotly_chart(
-                build_day_sparkline(item["day_series"], item["positive"], height=54),
-                use_container_width=True,
-                config={"displayModeBar": False},
-            )
-
-            st.markdown("</div><div class='card-btn'>", unsafe_allow_html=True)
-
-            if st.button("Detalhes", key=f"btn_{item['code']}"):
-                st.session_state.selected_code = item["code"]
-                st.session_state.detail_range = "5A"
-                st.rerun()
-
-            st.markdown("</div>", unsafe_allow_html=True)
+# --- TELA
