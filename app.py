@@ -27,9 +27,6 @@ if "selected_code" not in st.session_state:
 if "range_selector" not in st.session_state:
     st.session_state.range_selector = "5A"
 
-if "show_all_catalog" not in st.session_state:
-    st.session_state.show_all_catalog = False
-
 if "last_refresh" not in st.session_state:
     st.session_state.last_refresh = now_sp_str()
 
@@ -166,6 +163,7 @@ FULL_CATALOG = [
     {"name": "Brent Futuro", "code": "BZ / BRN", "ticker": "BZ=F", "fmt": "usd", "featured": True},
     {"name": "DI Futuro", "code": "DI1", "ticker": "^IRX", "fmt": "pct", "featured": True},
     {"name": "Bitcoin", "code": "BTC/USD", "ticker": "BTC-USD", "fmt": "usd_int", "featured": True},
+    # Demais ativos disponíveis na busca
     {"name": "IFIX", "code": "IFIX", "ticker": "^IFIX", "fmt": "pts", "featured": False},
     {"name": "Small Cap", "code": "SMLL", "ticker": "^SMLL", "fmt": "pts", "featured": False},
     {"name": "Petróleo WTI", "code": "WTI", "ticker": "CL=F", "fmt": "usd", "featured": False},
@@ -195,7 +193,7 @@ def format_value(val: float, fmt: str) -> str:
     return f"{val:,.0f} pts".replace(",", ".")
 
 
-def filter_catalog(items: list[dict], query: str, show_all: bool) -> list[dict]:
+def filter_catalog(items: list[dict], query: str) -> list[dict]:
     q = (query or "").strip().lower()
     if q:
         return [
@@ -205,8 +203,6 @@ def filter_catalog(items: list[dict], query: str, show_all: bool) -> list[dict]:
             or q in x["code"].lower()
             or q in x["ticker"].lower()
         ]
-    if show_all:
-        return items
     return [x for x in items if x.get("featured")]
 
 
@@ -480,23 +476,18 @@ elif st.session_state.selected_code:
             build_google_chart(dates, vals),
             use_container_width=True,
             config=PLOTLY_STATIC_CONFIG,
+            key=f"hist_{item['code']}_{periodo_ativo}",
         )
 
 else:
     st.markdown('<div class="mosaic-header"><span>IN</span>dexor</div>', unsafe_allow_html=True)
 
-    col_busca, col_acao = st.columns([3, 1], gap="small")
-    with col_busca:
-        busca = st.text_input(
-            "Buscar índice",
-            placeholder="Buscar índice, moeda ou ticker...",
-            label_visibility="collapsed",
-        )
-    with col_acao:
-        label_toggle = "Top 10" if st.session_state.show_all_catalog else "Todos"
-        if st.button(label_toggle, key="toggle_all_catalog", use_container_width=True):
-            st.session_state.show_all_catalog = not st.session_state.show_all_catalog
-            st.rerun()
+    busca = st.text_input(
+        "Buscar índice",
+        placeholder="Buscar índice, moeda ou ticker...",
+        label_visibility="collapsed",
+        key="mosaic_search",
+    )
 
     col_status, col_refresh = st.columns([3, 1], gap="small")
     with col_status:
@@ -509,11 +500,8 @@ else:
             st.rerun()
 
     all_indicators = fetch_live_indicators(st.session_state.sync_token)
-    visible_indicators = filter_catalog(
-        all_indicators,
-        query=busca,
-        show_all=st.session_state.show_all_catalog,
-    )
+    visible_indicators = filter_catalog(all_indicators, query=busca)
+    ctx_tag = "search" if (busca or "").strip() else "top10"
 
     if not visible_indicators:
         st.info("Nenhum índice encontrado com esse termo na lista.")
@@ -537,8 +525,9 @@ else:
                     build_day_chart(item["day_series"], item["positive"]),
                     use_container_width=True,
                     config=PLOTLY_STATIC_CONFIG,
+                    key=f"spark_{ctx_tag}_{item['code']}",
                 )
-                if st.button("Detalhes", key=f"det_{item['code']}", use_container_width=True):
+                if st.button("Detalhes", key=f"det_{ctx_tag}_{item['code']}", use_container_width=True):
                     st.session_state.selected_code = item["code"]
                     st.session_state.range_selector = "5A"
                     st.rerun()
