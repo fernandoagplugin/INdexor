@@ -435,4 +435,4 @@ def build_google_style_chart(dates: list, vals: list[float], height: int = 230) 
     is_up = end_val >= start_val
 
     cor_linha = "#1a73e8" if is_up else "#d93025"
-    cor_fill = "rgba(26, 115,
+    cor_fill = "rgba(26, 115, 232, 0.12)" if is_up else "rgba(217, 48, 37, 0.12)"
