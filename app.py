@@ -380,18 +380,24 @@ def fetch_live_indicators() -> list[dict]:
 
 @st.cache_data(ttl=900, show_spinner=False)
 def fetch_historical_series(ticker: str, period: str = "5y") -> tuple[list, list[float]]:
+    interval_map = {
+        "5d": "1h",
+        "1mo": "1d",
+        "1y": "1d",
+        "5y": "1wk",
+        "max": "1wk",
+    }
+    interval = interval_map.get(period, "1wk")
+    date_fmt = "%d/%m %H:%M" if period == "5d" else "%d/%m/%Y"
+
     try:
         tk = yf.Ticker(ticker)
-        hist = tk.history(
-            period=period,
-            interval="1wk" if period in ("5y", "max") else "1d",
-            timeout=8,
-        )
+        hist = tk.history(period=period, interval=interval, timeout=8)
         if hist is None or hist.empty:
             hist = tk.history(period="5y", interval="1mo", timeout=8)
         if hist is not None and not hist.empty:
             s = hist["Close"].dropna()
-            dates = [idx.strftime("%d/%m/%Y") for idx in s.index]
+            dates = [idx.strftime(date_fmt) for idx in s.index]
             vals = [float(v) for v in s.tolist()]
             return dates, vals
     except Exception:
@@ -429,192 +435,4 @@ def build_google_style_chart(dates: list, vals: list[float], height: int = 230) 
     is_up = end_val >= start_val
 
     cor_linha = "#1a73e8" if is_up else "#d93025"
-    cor_fill = "rgba(26, 115, 232, 0.12)" if is_up else "rgba(217, 48, 37, 0.12)"
-
-    fig = go.Figure()
-
-    fig.add_hline(
-        y=start_val,
-        line_dash="dot",
-        line_color="#9aa0a6",
-        line_width=1.3,
-    )
-
-    fig.add_trace(
-        go.Scatter(
-            x=dates if dates else list(range(len(vals))),
-            y=vals,
-            mode="lines",
-            line=dict(color=cor_linha, width=2.2),
-            fill="tozeroy",
-            fillcolor=cor_fill,
-            hovertemplate="%{x}<br><b>%{y:,.2f}</b><extra></extra>",
-        )
-    )
-
-    fig.update_layout(
-        height=height,
-        margin=dict(l=4, r=4, t=12, b=16),
-        xaxis=dict(
-            showgrid=False,
-            zeroline=False,
-            tickfont=dict(size=10, color="#5f6368"),
-            nticks=4,
-        ),
-        yaxis=dict(
-            side="right",
-            showgrid=True,
-            gridcolor="#eef0f2",
-            zeroline=False,
-            tickfont=dict(size=10, color="#5f6368"),
-        ),
-        paper_bgcolor="#ffffff",
-        plot_bgcolor="#ffffff",
-        hovermode="x unified",
-    )
-    return fig
-
-
-# --- TELA 1: ABERTURA ---
-if st.session_state.show_splash:
-    st.markdown(
-        """
-        <div class="splash-box">
-            <h1 class="splash-title"><span class="in-bold">IN</span>dexor</h1>
-            <div class="gray-bars">
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-                <div class="gray-bar"></div>
-            </div>
-            <div class="splash-sub">Índices, câmbio e commodities em leitura rápida</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if st.button("Entrar no mosaico", key="enter_app"):
-        st.session_state.show_splash = False
-        st.rerun()
-
-# --- TELA 2A: DETALHE ---
-elif st.session_state.selected_code:
-    indicators = fetch_live_indicators()
-    item_detalhe = next(
-        (x for x in indicators if x["code"] == st.session_state.selected_code),
-        None,
-    )
-
-    if st.button("← Voltar ao mosaico", key="back_to_mosaic"):
-        st.session_state.selected_code = None
-        st.rerun()
-
-    if item_detalhe:
-        classe_delta = "delta-pos" if item_detalhe["positive"] else "delta-neg"
-        st.markdown(
-            f"""
-            <div class="detail-box">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <strong style="font-size:17px; color:#0f172a;">{item_detalhe["name"]}</strong>
-                    <span style="font-size:11px; color:#64748b; font-weight:600;">{item_detalhe["code"]} • {item_detalhe["category"]}</span>
-                </div>
-                <div style="font-size:26px; font-weight:800; color:#0f172a; margin-top:6px;">
-                    {item_detalhe["price"]}
-                    <span class="{classe_delta}" style="margin-left:8px;">{item_detalhe["change"]} hoje</span>
-                </div>
-                <div class="metric-grid">
-                    <div class="metric-mini"><span>Abertura</span><strong>{item_detalhe["open"]}</strong></div>
-                    <div class="metric-mini"><span>Máxima</span><strong>{item_detalhe["high"]}</strong></div>
-                    <div class="metric-mini"><span>Mínima</span><strong>{item_detalhe["low"]}</strong></div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        periodo_map = {"1A": "1y", "5A": "5y", "MÁX": "max"}
-        periodo_label = st.segmented_control(
-            "Período histórico",
-            options=["1A", "5A", "MÁX"],
-            default=st.session_state.detail_range,
-            key="range_selector",
-        )
-        if periodo_label:
-            st.session_state.detail_range = periodo_label
-
-        yf_period = periodo_map.get(st.session_state.detail_range, "5y")
-        dates, vals = fetch_historical_series(item_detalhe["ticker"], period=yf_period)
-
-        if vals:
-            variacao_periodo = ((vals[-1] - vals[0]) / vals[0]) * 100.0 if vals[0] != 0 else 0.0
-            sinal_p = "+" if variacao_periodo >= 0 else ""
-            cor_p = "#1a73e8" if variacao_periodo >= 0 else "#d93025"
-            st.markdown(
-                f"""
-                <div style="font-size:12px; color:#5f6368; margin:4px 0 6px 2px;">
-                    Variação em {st.session_state.detail_range}:
-                    <strong style="color:{cor_p};">{sinal_p}{variacao_periodo:.2f}%</strong>
-                </div>
-                """.replace(".", ","),
-                unsafe_allow_html=True,
-            )
-
-        st.plotly_chart(
-            build_google_style_chart(dates, vals, height=235),
-            use_container_width=True,
-            config={"displayModeBar": False},
-        )
-
-        if st.button("← Voltar ao mosaico", key="back_to_mosaic_bottom"):
-            st.session_state.selected_code = None
-            st.rerun()
-
-# --- TELA 2B: PRINCIPAL (MOSAICO DE 10 ÍNDICES) ---
-else:
-    indicators = fetch_live_indicators()
-
-    st.markdown(
-        """
-        <div class="app-topbar">
-            <span class="app-brand"><span style="color:#0f172a;">IN</span><span style="color:#64748b;">dexor</span></span>
-            <span class="app-pill">10 principais • Dia</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    cols = st.columns(2, gap="small")
-    for idx, item in enumerate(indicators):
-        with cols[idx % 2]:
-            classe_delta = "delta-pos" if item["positive"] else "delta-neg"
-            seta = "▲" if item["positive"] else "▼"
-
-            st.markdown(
-                f"""
-                <div class="tile-card">
-                    <div class="tile-title">{item["name"]}</div>
-                    <div class="tile-price">{item["price"]}</div>
-                    <div class="{classe_delta}">{seta} {item["change"]}</div>
-                </div>
-                <div class="tile-chart-wrap">
-                """,
-                unsafe_allow_html=True,
-            )
-
-            st.plotly_chart(
-                build_day_sparkline(item["day_series"], item["positive"], height=54),
-                use_container_width=True,
-                config={"displayModeBar": False},
-            )
-
-            st.markdown("</div><div class='card-btn'>", unsafe_allow_html=True)
-
-            if st.button("Detalhes", key=f"btn_{item['code']}"):
-                st.session_state.selected_code = item["code"]
-                st.session_state.detail_range = "5A"
-                st.rerun()
-
-            st.markdown("</div>", unsafe_allow_html=True)
+    cor_fill = "rgba(26, 115,
